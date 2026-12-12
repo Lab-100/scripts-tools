@@ -1,4 +1,4 @@
-#Requires -Version 7
+﻿#Requires -Version 7
 <#
 Проверка исправления EXDEV в janitor 0.1.2: перенос в карантин на другом диске
 и обратное восстановление. Тест создаёт только собственные временные файлы.
@@ -14,6 +14,10 @@ Describe 'janitor: перенос между томами (EXDEV)' {
         $toolDir = Join-Path $registryDir $version
         $script:janitorPath = Join-Path $toolDir 'janitor.mjs'
 
+        # Тест проверяет перенос МЕЖДУ ТОМАМИ Windows (EXDEV при Move-Item).
+        # На Linux-раннере CI второго тома нет и node может отсутствовать —
+        # тогда весь блок пропускается, а не падает.
+        $script:skipReason = $null
         $nodeExe = 'C:\Program Files\nodejs\node.exe'
         if (-not (Test-Path -LiteralPath $nodeExe)) {
             $cmd = Get-Command 'node' -ErrorAction SilentlyContinue
@@ -28,12 +32,16 @@ Describe 'janitor: перенос между томами (EXDEV)' {
             return ($line | ConvertFrom-Json)
         }
 
-        $script:skipReason = $null
         $systemDrive = ($env:SystemDrive -replace ':', '').ToUpperInvariant()
-        $other = Get-PSDrive -PSProvider FileSystem |
-            Where-Object { $_.Name.ToUpperInvariant() -ne $systemDrive -and $_.Free -gt 10MB } |
-            Select-Object -First 1
-        if (-not $other) {
+        $other = if ($IsWindows) {
+            Get-PSDrive -PSProvider FileSystem |
+                Where-Object { $_.Name.ToUpperInvariant() -ne $systemDrive -and $_.Free -gt 10MB } |
+                Select-Object -First 1
+        }
+        if (-not $IsWindows) {
+            $script:skipReason = 'перенос между томами проверяется только на Windows'
+        }
+        elseif (-not $other) {
             $script:skipReason = 'нет второго диска с свободным местом'
         }
 
@@ -42,6 +50,9 @@ Describe 'janitor: перенос между томами (EXDEV)' {
         $script:hostDir = if ($other) { Join-Path ($other.Name + ':\') ('janitor-tests\' + $marker) } else { $null }
         $script:runDir = if ($script:hostDir) { Join-Path $script:hostDir 'janitor' } else { $null }
         $script:probePath = Join-Path $script:srcDir 'probe.cvprobe'
+        # Без второго тома (Linux-раннер) каталоги не создаются: тесты ниже
+        # пропускаются по skipReason, а AfterAll не должен падать на $null.
+        if (-not $script:runDir) { $script:srcDir = $null }
 
         if ($script:runDir) {
             New-Item -ItemType Directory -Path $script:srcDir -Force | Out-Null
