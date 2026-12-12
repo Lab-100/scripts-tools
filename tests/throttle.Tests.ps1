@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Тесты троттлинга ресурсов локальных моделей (Pester 5+/6).
 
@@ -83,8 +83,13 @@ Describe 'Троттлинг: библиотека активной версии
             Where-Object { $_ -notmatch '^\s*#' }
         ($libCode -join "`n") | Should -Match 'Get-InvrCpuLoadPctWmi'
         $cpu = Get-InvrCpuLoadPct
-        $cpu | Should -BeGreaterOrEqual 0 -Because 'метрика CPU должна измеряться, а -1 означает «недоступно»'
-        $cpu | Should -BeLessOrEqual 100
+        # На Linux (раннер CI) счётчиков Windows нет: -1 там означает «метрика
+        # недоступна на этой ОС», а не дефект замера. Проверяем диапазон только
+        # там, где замер вообще возможен.
+        if ($IsWindows) {
+            $cpu | Should -BeGreaterOrEqual 0 -Because 'метрика CPU должна измеряться, а -1 означает «недоступно»'
+            $cpu | Should -BeLessOrEqual 100
+        }
     }
 
     It 'Write-Log не пишет в поток вывода (0.6.3: иначе ломаются return-значения)' {
