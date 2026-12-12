@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
   infra-graph.ps1 - карта графов всей инфраструктуры оркестратора
   Окно рисует граф: открытые сессии opencode, провайдеры моделей, MCP-серверы,
@@ -3133,7 +3133,7 @@ function Add-DecaySpeedItems($owner) {
   $miSpeed.Add_DropDownOpening({
     $c = Get-DecayMult
     $this.Text = 'Востребованность — скорость убывания: ' + (Format-Mult $c)
-    foreach ($it in $this.DropDownItems) { if ($it.Tag -ne $null) { $it.Checked = ([Math]::Abs([double]$it.Tag - $c) -lt 0.0001) } }
+    foreach ($it in $this.DropDownItems) { if ($null -ne $it.Tag) { $it.Checked = ([Math]::Abs([double]$it.Tag - $c) -lt 0.0001) } }
   })
   # единый обработчик: значение скорости — в Tag пункта ($this = пункт)
   foreach ($it in $miSpeed.DropDownItems) {
@@ -3142,7 +3142,7 @@ function Add-DecaySpeedItems($owner) {
       $ownerDd = $this.Owner
       if ($ownerDd) {
         $c = Get-DecayMult
-        foreach ($x in $ownerDd.Items) { if ($x.Tag -ne $null) { $x.Checked = ([Math]::Abs([double]$x.Tag - $c) -lt 0.0001) } }
+        foreach ($x in $ownerDd.Items) { if ($null -ne $x.Tag) { $x.Checked = ([Math]::Abs([double]$x.Tag - $c) -lt 0.0001) } }
         $oi = $ownerDd.OwnerItem
         if ($oi) { $oi.Text = 'Востребованность — скорость убывания: ' + (Format-Mult $c) }
       }
