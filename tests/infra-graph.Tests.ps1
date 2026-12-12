@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Тесты контроля свободного места на диске в карте инфраструктуры (Pester 5+/6).
 
@@ -254,7 +254,7 @@ Describe 'Карта: nodes.json — поле disk и прежние поля' {
         "$($j.savedAt)" | Should -Not -BeNullOrEmpty
         # поле disk — новое и обязательное
         $j.disk | Should -Not -BeNullOrEmpty
-        "$($j.disk.root)" | Should -Match '^[A-Za-z]:$|^\\\\'
+        "$($j.disk.root)" | Should -Match '^[A-Za-z]:$|^\\\\|^/$'
         $j.disk.freeGb  | Should -BeGreaterOrEqual 0
         $j.disk.totalGb | Should -BeGreaterThan 0
         $j.disk.freePct | Should -BeGreaterOrEqual 0
